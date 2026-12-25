@@ -30,6 +30,7 @@
     .wa-btn { width:100%; background:#25D366; color:#fff; border:none; padding:13px; border-radius:24px; font-weight:800; font-size:0.95rem; cursor:pointer; margin-top:8px; }
     .momo-box { background:#fff7e6; border:1px solid #f59e0b; border-radius:8px; padding:10px; font-size:0.8rem; margin-top:10px; }
     .success { background:#dcfce7; border:1px solid #16a34a; color:#166534; padding:12px; border-radius:8px; font-size:0.85rem; }
+    .wa-confirm-btn { display:block; text-align:center; background:#25D366; color:#fff; text-decoration:none; padding:12px; border-radius:24px; font-weight:800; margin-top:12px; }
   </style>
 </head>
 <body>
@@ -41,9 +42,9 @@
   <div class="container" id="app"></div>
 
   <script>
-    const WA_NUM = '256769634226';
     let payMethod = 'cod';
     let lastOrder = null;
+    let lastItems = [];
 
     function getCart() { try { return JSON.parse(localStorage.getItem('shop_cart') || '[]'); } catch { return []; } }
     function saveCart(c) { localStorage.setItem('shop_cart', JSON.stringify(c)); render(); }
@@ -83,7 +84,8 @@
       const data = await res.json();
       if (!res.ok) { alert(data.error || 'Order failed'); return; }
 
-      lastOrder = data;
+      lastOrder = { ...data, payment_method: payMethod };
+      lastItems = cart;
       localStorage.removeItem('shop_cart');
 
       if (payMethod === 'whatsapp') {
@@ -104,14 +106,37 @@
               <strong>Order #${lastOrder.order_id} placed!</strong><br>
               Total: UGX ${Number(lastOrder.total_ugx).toLocaleString()}
             </div>
+
             ${lastOrder.payment_method === 'momo' ? `
-              <div class="momo-box" style="margin-top:12px;">
-                <strong>Mobile Money Payment Instructions:</strong><br>
-                Send <strong>UGX ${Number(lastOrder.total_ugx).toLocaleString()}</strong> to <strong>${lastOrder.momo_number}</strong>.<br>
-                Use Order #${lastOrder.order_id} as reference and share the confirmation message.
-              </div>` : ''}
+              <div class="momo-box">
+                <strong>📱 Mobile Money Instructions</strong><br>
+                1. Send <strong>UGX ${Number(lastOrder.total_ugx).toLocaleString()}</strong> to <strong>${lastOrder.momo_number}</strong>.<br>
+                2. Use <strong>Order #${lastOrder.order_id}</strong> as the reference.<br>
+                3. Send the payment confirmation screenshot on WhatsApp to <strong>${lastOrder.momo_number}</strong>.
+              </div>
+              <a class="wa-confirm-btn" href="https://wa.me/${lastOrder.momo_number.replace('+','')}?text=Payment%20confirmation%20for%20Order%20%23${lastOrder.order_id}%20-%20UGX%20${lastOrder.total_ugx}" target="_blank">
+                📲 Send Payment Confirmation on WhatsApp
+              </a>
+            ` : ''}
+
             ${lastOrder.payment_method === 'whatsapp' ? `
-              <p style="margin-top:12px;font-size:0.85rem;">If WhatsApp didn't open automatically, <a href="${lastOrder.whatsapp_url}" target="_blank">tap here to send your order</a>.</p>` : ''}
+              <a class="wa-confirm-btn" href="${lastOrder.whatsapp_url}" target="_blank">
+                📲 Open WhatsApp Order Message
+              </a>
+            ` : ''}
+
+            ${lastOrder.payment_method === 'cod' ? `
+              <div class="momo-box">
+                <strong>💵 Cash on Delivery</strong><br>
+                Our delivery agent will contact you and collect UGX ${Number(lastOrder.total_ugx).toLocaleString()} upon delivery.
+              </div>
+            ` : ''}
+
+            <div style="margin-top:14px;font-size:0.8rem;color:#555;">
+              <strong>Items ordered:</strong><br>
+              ${lastItems.map(it => `${it.qty}x ${it.name}${it.option ? ' ('+it.option+')' : ''}`).join('<br>')}
+            </div>
+
             <a href="/" style="display:block;text-align:center;margin-top:16px;background:#141414;color:#fff;text-decoration:none;padding:11px;border-radius:24px;font-weight:700;">Continue Shopping</a>
           </div>`;
         return;
@@ -165,7 +190,7 @@
             </div>
           </div>
 
-          ${payMethod === 'momo' ? `<div class="momo-box">Send payment to <strong>+256769634226</strong>. Instructions and reference will appear after placing the order.</div>` : ''}
+          ${payMethod === 'momo' ? `<div class="momo-box">Send payment to <strong>+256769634226</strong>. Full instructions and WhatsApp confirmation button will appear after placing the order.</div>` : ''}
           ${payMethod === 'whatsapp' ? `<div class="momo-box">A pre-filled WhatsApp message with your items will open to <strong>+256769634226</strong>.</div>` : ''}
 
           <button class="submit-btn" onclick="placeOrder()">Place Order – UGX ${total.toLocaleString()}</button>
