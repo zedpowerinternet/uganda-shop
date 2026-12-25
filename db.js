@@ -1,6 +1,19 @@
-const { DatabaseSync } = require('node:sqlite');
 const crypto = require('crypto');
-const db = new DatabaseSync('shop.db');
+
+let db;
+
+if (process.env.TURSO_DATABASE_URL && process.env.TURSO_AUTH_TOKEN) {
+  const { connect } = require('@tursodatabase/serverless');
+  db = connect({
+    url: process.env.TURSO_DATABASE_URL,
+    authToken: process.env.TURSO_AUTH_TOKEN
+  });
+  console.log('[db] connected to Turso cloud database');
+} else {
+  const { DatabaseSync } = require('node:sqlite');
+  db = new DatabaseSync('shop.db');
+  console.log('[db] using local shop.db');
+}
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -43,7 +56,7 @@ db.exec(`
   );
 `);
 
-// Create admin account
+// Create admin account if missing
 const adminEmail = 'zedpowerinternet@gmail.com';
 const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(adminEmail);
 if (!existing) {
@@ -55,7 +68,7 @@ if (!existing) {
   console.log('[seed] admin account created (default password: admin123)');
 }
 
-// Seed estimated UGX catalog
+// Seed sample catalog if empty
 const count = db.prepare('SELECT COUNT(*) as c FROM products').get().c;
 if (count === 0) {
   const seedProducts = [
