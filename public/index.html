@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LetaCart Uganda - Quality Products Online</title>
+  <style>
+    :root { --bg:#f5f5f7; --card:#fff; --dark:#141414; --pink:#e86878; --pink-dark:#d15263; --text:#1a1a1a; --muted:#777; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,-apple-system,sans-serif; background:var(--bg); color:var(--text); padding-bottom:70px; }
+    .topbar { background:var(--dark); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+    .brand { font-size:1.4rem; font-weight:800; letter-spacing:-0.5px; }
+    .brand span { color:var(--pink); }
+    .top-icons { display:flex; gap:14px; align-items:center; font-size:1.1rem; }
+    .top-icons a { color:#fff; text-decoration:none; position:relative; }
+    .cart-count { background:var(--pink); color:#fff; font-size:0.65rem; font-weight:700; padding:1px 5px; border-radius:10px; position:absolute; top:-6px; right:-8px; }
+    .search-wrap { background:var(--dark); padding:0 14px 12px; }
+    .search-box { background:#fff; border-radius:8px; display:flex; align-items:center; padding:8px 12px; }
+    .search-box input { border:none; outline:none; flex:1; font-size:0.9rem; }
+    .hero { margin:12px 14px; background:linear-gradient(135deg,#fff 0%,#fdecef 100%); border-radius:12px; padding:20px; position:relative; overflow:hidden; }
+    .hero h2 { font-size:1.35rem; color:var(--dark); margin-bottom:6px; line-height:1.2; }
+    .hero p { font-size:0.8rem; color:#555; margin-bottom:12px; }
+    .hero-btn { background:var(--dark); color:#fff; border:none; padding:8px 14px; border-radius:6px; font-size:0.78rem; font-weight:600; cursor:pointer; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; background:var(--dark); color:#fff; margin:14px 14px 0; padding:10px 14px; border-radius:8px 8px 0 0; }
+    .section-head h3 { font-size:0.95rem; }
+    .view-more { background:var(--pink); color:#fff; border:none; padding:5px 10px; border-radius:5px; font-size:0.7rem; font-weight:600; cursor:pointer; }
+    .product-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:10px 14px; }
+    .product-card { background:var(--card); border-radius:10px; padding:10px; position:relative; display:flex; flex-direction:column; border:1px solid var(--border); }
+    .wish { position:absolute; top:8px; right:8px; background:none; border:none; font-size:1.1rem; color:#888; cursor:pointer; }
+    .opt-badge { position:absolute; top:8px; left:8px; background:#333; color:#fff; font-size:0.6rem; padding:2px 5px; border-radius:4px; font-weight:600; }
+    .product-img { width:100%; height:120px; object-fit:contain; margin-bottom:8px; background:#fff; border-radius:6px; }
+    .product-name { font-size:0.82rem; font-weight:600; color:var(--text); margin-bottom:6px; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; min-height:2.2em; }
+    .price-row { display:flex; align-items:center; gap:6px; margin-bottom:8px; }
+    .price { font-size:0.85rem; font-weight:800; color:#c27803; }
+    .old-price { font-size:0.72rem; color:#999; text-decoration:line-through; }
+    .add-btn { background:var(--pink); color:#fff; border:none; padding:7px 10px; border-radius:20px; font-size:0.78rem; font-weight:700; cursor:pointer; width:100%; }
+    .add-btn.dark { background:#333; }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; background:var(--dark); color:#fff; display:flex; justify-content:space-around; padding:8px 0; z-index:20; }
+    .nav-item { background:none; border:none; color:#aaa; font-size:0.65rem; display:flex; flex-direction:column; align-items:center; gap:2px; cursor:pointer; text-decoration:none; }
+    .nav-item.active, .nav-item:hover { color:#fff; }
+    .nav-item span.icon { font-size:1.1rem; }
+    .drawer-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:40; display:none; }
+    .drawer { position:fixed; top:0; left:0; bottom:0; width:78%; max-width:300px; background:#fff; z-index:50; transform:translateX(-100%); transition:transform 0.25s; overflow-y:auto; }
+    .drawer.open { transform:translateX(0); }
+    .drawer-head { background:var(--pink); color:#fff; padding:16px; display:flex; justify-content:space-between; align-items:center; font-weight:700; }
+    .drawer-head button { background:none; border:none; color:#fff; font-size:1.2rem; cursor:pointer; }
+    .drawer-list { list-style:none; padding:8px 0; }
+    .drawer-list li a { display:flex; align-items:center; gap:10px; padding:12px 16px; text-decoration:none; color:#222; font-size:0.9rem; border-bottom:1px solid #f0f0f0; }
+    .account-title { padding:14px 16px 6px; font-size:0.7rem; font-weight:700; color:#888; letter-spacing:0.5px; }
+    .toast { position:fixed; bottom:80px; left:50%; transform:translateX(-50%); background:#111; color:#fff; padding:8px 16px; border-radius:20px; font-size:0.8rem; z-index:60; display:none; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div style="display:flex;align-items:center;gap:12px;">
+      <button onclick="toggleDrawer(true)" style="background:none;border:none;color:#fff;font-size:1.2rem;cursor:pointer;">☰</button>
+      <div class="brand">Leta<span>Cart</span></div>
+    </div>
+    <div class="top-icons">
+      <a href="/cart.html">🛒<span class="cart-count" id="cartCount">0</span></a>
+      <a href="/login.html">👤</a>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <div class="search-box">
+      <input id="searchInput" placeholder="I'm looking for..." oninput="renderProducts()">
+      <span>🔍</span>
+    </div>
+  </div>
+
+  <div class="hero">
+    <h2>Your Trusted Ugandan Store</h2>
+    <p>Quality Electronics, Appliances, Solar & More – Delivered to You.</p>
+    <button class="hero-btn" onclick="filterCategory('')">Shop All Categories</button>
+  </div>
+
+  <div class="section-head">
+    <h3 id="sectionTitle">All Products</h3>
+    <button class="view-more" onclick="filterCategory('')">View More</button>
+  </div>
+  <div class="product-grid" id="productGrid">Loading products...</div>
+
+  <div class="bottom-nav">
+    <a class="nav-item active" href="/"><span class="icon">🏠</span>Home</a>
+    <button class="nav-item" onclick="toggleDrawer(true)"><span class="icon">🗂️</span>Categories</button>
+    <a class="nav-item" href="/cart.html"><span class="icon">🛒</span>Cart</a>
+    <button class="nav-item" onclick="document.getElementById('searchInput').focus()"><span class="icon">🔍</span>Search</button>
+    <a class="nav-item" href="/login.html"><span class="icon">👤</span>Login</a>
+  </div>
+
+  <div class="drawer-overlay" id="overlay" onclick="toggleDrawer(false)"></div>
+  <aside class="drawer" id="drawer">
+    <div class="drawer-head">
+      <span>☰ Menu</span>
+      <button onclick="toggleDrawer(false)">✕</button>
+    </div>
+    <ul class="drawer-list">
+      <li><a href="/">🏠 Home</a></li>
+      <li><a href="#" onclick="filterCategory('')">🗂️ All Products</a></li>
+      <li><a href="#" onclick="filterTag('new')">✨ New Arrivals</a></li>
+      <li><a href="#" onclick="filterTag('top')">🔥 Top Sellers</a></li>
+      <li><a href="#" onclick="filterTag('flash')">⚡ Flash Sales</a></li>
+      <li><a href="/cart.html">🛒 Cart</a></li>
+    </ul>
+    <div class="account-title">ACCOUNT</div>
+    <ul class="drawer-list">
+      <li><a href="/login.html">🔑 Login / Register</a></li>
+      <li><a href="/admin.html">⚙️ Admin Panel</a></li>
+    </ul>
+  </aside>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let allProducts = [];
+    let currentCategory = '';
+    let currentTag = '';
+
+    function toggleDrawer(open) {
+      document.getElementById('drawer').classList.toggle('open', open);
+      document.getElementById('overlay').style.display = open ? 'block' : 'none';
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      setTimeout(() => t.style.display = 'none', 1800);
+    }
+
+    function getCart() {
+      try { return JSON.parse(localStorage.getItem('shop_cart') || '[]'); } catch { return []; }
+    }
+    function saveCart(cart) {
+      localStorage.setItem('shop_cart', JSON.stringify(cart));
+      document.getElementById('cartCount').textContent = cart.reduce((s, i) => s + i.qty, 0);
+    }
+    function addToCart(id) {
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      if (p.options && p.options.length > 0) {
+        window.location.href = `/product.html?id=${p.id}`;
+        return;
+      }
+      const cart = getCart();
+      const existing = cart.find(i => i.id === id && !i.option);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: p.id, name: p.name, price_ugx: p.price_ugx, image_url: p.image_url, qty: 1, option: '' });
+      saveCart(cart);
+      showToast('Added to cart');
+    }
+
+    function filterCategory(cat) {
+      currentCategory = cat;
+      currentTag = '';
+      document.getElementById('sectionTitle').textContent = cat || 'All Products';
+      toggleDrawer(false);
+      renderProducts();
+    }
+    function filterTag(tag) {
+      currentTag = tag;
+      currentCategory = '';
+      document.getElementById('sectionTitle').textContent = tag === 'new' ? '✨ New Arrivals' : tag === 'top' ? '🔥 Top Sellers' : '⚡ Flash Sales';
+      toggleDrawer(false);
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      let list = allProducts.filter(p => {
+        if (currentCategory && p.category !== currentCategory) return false;
+        if (currentTag === 'new' && !p.is_new) return false;
+        if (currentTag === 'top' && !p.is_top_seller) return false;
+        if (currentTag === 'flash' && !p.is_flash_sale) return false;
+        if (q && !p.name.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const grid = document.getElementById('productGrid');
+      if (!list.length) { grid.innerHTML = '<p style="grid-column:1/-1;text-align:center;color:#777;">No products found.</p>'; return; }
+
+      grid.innerHTML = list.map(p => `
+        <div class="product-card">
+          ${p.options && p.options.length ? `<span class="opt-badge">${p.options.length} OPTIONS</span>` : ''}
+          <button class="wish" onclick="showToast('Saved to wishlist')">♡</button>
+          <a href="/product.html?id=${p.id}"><img class="product-img" src="${p.image_url}" alt=""></a>
+          <a href="/product.html?id=${p.id}" style="text-decoration:none;color:inherit;"><div class="product-name">${p.name}</div></a>
+          <div class="price-row">
+            <span class="price">${Number(p.price_ugx).toLocaleString()} UGX</span>
+            ${p.old_price_ugx ? `<span class="old-price">${Number(p.old_price_ugx).toLocaleString()} UGX</span>` : ''}
+          </div>
+          <button class="add-btn ${p.options && p.options.length ? 'dark' : ''}" onclick="addToCart(${p.id})">
+            ${p.options && p.options.length ? 'Choose options' : '🛒 Add to cart'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    async function init() {
+      const res = await fetch('/api/products');
+      allProducts = await res.json();
+      document.getElementById('cartCount').textContent = getCart().reduce((s, i) => s + i.qty, 0);
+      renderProducts();
+    }
+    init();
+  </script>
+</body>
+</html>

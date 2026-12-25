@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login / Register</title>
+  <style>
+    :root { --bg:#f5f5f7; --card:#fff; --dark:#141414; --pink:#e86878; --text:#1a1a1a; --muted:#777; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:60px; }
+    .topbar { background:var(--dark); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+    .back { color:#fff; text-decoration:none; font-size:1.1rem; }
+    .container { padding:16px; max-width:480px; margin:0 auto; }
+    .card { background:var(--card); border-radius:12px; padding:18px; border:1px solid var(--border); }
+    .tabs { display:flex; background:#e5e7eb; border-radius:8px; padding:3px; margin-bottom:14px; }
+    .tab { flex:1; padding:8px; border:none; background:transparent; border-radius:6px; font-weight:700; cursor:pointer; font-size:0.85rem; color:#555; }
+    .tab.active { background:#fff; color:var(--dark); box-shadow:0 1px 2px rgba(0,0,0,0.1); }
+    label { display:block; font-size:0.78rem; font-weight:700; margin:8px 0 4px; }
+    input { width:100%; padding:10px; border:1px solid var(--border); border-radius:8px; font-size:0.9rem; background:#fff; }
+    .btn { width:100%; background:var(--pink); color:#fff; border:none; padding:12px; border-radius:24px; font-weight:800; font-size:0.95rem; cursor:pointer; margin-top:14px; }
+    .msg { font-size:0.82rem; margin-top:10px; padding:8px; border-radius:6px; display:none; }
+    .msg.err { background:#fee2e2; color:#991b1b; display:block; }
+    .msg.ok { background:#dcfce7; color:#166534; display:block; }
+    .logout-box { text-align:center; }
+    .logout-btn { background:#dc2626; color:#fff; border:none; padding:10px 18px; border-radius:20px; font-weight:700; cursor:pointer; margin-top:10px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="/">← Shop</a>
+    <strong>Account</strong>
+    <span></span>
+  </div>
+  <div class="container" id="app"></div>
+
+  <script>
+    let mode = 'login';
+
+    function getUser() { try { return JSON.parse(localStorage.getItem('shop_user') || 'null'); } catch { return null; } }
+    function setUser(u) {
+      if (u) localStorage.setItem('shop_user', JSON.stringify(u));
+      else localStorage.removeItem('shop_user');
+      render();
+    }
+
+    function setMode(m) { mode = m; render(); }
+
+    async function submitAuth() {
+      const msg = document.getElementById('msg');
+      msg.className = 'msg';
+      msg.style.display = 'none';
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const name = document.getElementById('name')?.value.trim();
+      const phone = document.getElementById('phone')?.value.trim();
+
+      if (!email || !password || (mode === 'register' && !name)) {
+        msg.textContent = 'Please fill in all required fields';
+        msg.className = 'msg err';
+        return;
+      }
+
+      const endpoint = mode === 'login' ? '/api/login' : '/api/register';
+      const body = mode === 'login' ? { email, password } : { name, email, phone, password };
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msg.textContent = data.error || 'Authentication failed';
+        msg.className = 'msg err';
+        return;
+      }
+      setUser(data.user);
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      const user = getUser();
+
+      if (user) {
+        app.innerHTML = `
+          <div class="card logout-box">
+            <h2 style="font-size:1.1rem;margin-bottom:6px;">Welcome, ${user.name}!</h2>
+            <p style="font-size:0.85rem;color:#666;">${user.email}</p>
+            ${user.role === 'admin' ? `<p style="margin-top:8px;"><a href="/admin.html" style="color:#e86878;font-weight:700;">Open Admin Panel →</a></p>` : ''}
+            <button class="logout-btn" onclick="setUser(null)">Log Out</button>
+          </div>`;
+        return;
+      }
+
+      app.innerHTML = `
+        <div class="card">
+          <div class="tabs">
+            <button class="tab ${mode === 'login' ? 'active' : ''}" onclick="setMode('login')">Login</button>
+            <button class="tab ${mode === 'register' ? 'active' : ''}" onclick="setMode('register')">Register</button>
+          </div>
+          ${mode === 'register' ? `
+            <label>Full Name</label>
+            <input id="name" placeholder="Your name">
+            <label>Phone Number</label>
+            <input id="phone" placeholder="+256...">
+          ` : ''}
+          <label>Email</label>
+          <input id="email" type="email" placeholder="you@example.com">
+          <label>Password</label>
+          <input id="password" type="password" placeholder="Password">
+          <button class="btn" onclick="submitAuth()">${mode === 'login' ? 'Login' : 'Create Account'}</button>
+          <div id="msg" class="msg"></div>
+        </div>`;
+    }
+
+    render();
+  </script>
+</body>
+</html>

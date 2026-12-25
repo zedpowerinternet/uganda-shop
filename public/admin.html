@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel</title>
+  <style>
+    :root { --bg:#f5f5f7; --card:#fff; --dark:#141414; --pink:#e86878; --text:#1a1a1a; --muted:#777; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:60px; }
+    .topbar { background:var(--dark); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+    .back { color:#fff; text-decoration:none; font-size:1.1rem; }
+    .container { padding:16px; max-width:680px; margin:0 auto; display:flex; flex-direction:column; gap:14px; }
+    .card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); }
+    h2 { font-size:1.05rem; margin-bottom:10px; }
+    label { display:block; font-size:0.75rem; font-weight:700; margin:8px 0 3px; }
+    input, select, textarea { width:100%; padding:9px; border:1px solid var(--border); border-radius:8px; font-size:0.85rem; background:#fff; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+    .btn { background:var(--pink); color:#fff; border:none; padding:10px 14px; border-radius:20px; font-weight:700; font-size:0.85rem; cursor:pointer; margin-top:10px; }
+    .btn.dark { background:var(--dark); }
+    .btn.sm { padding:5px 10px; font-size:0.75rem; margin-top:0; }
+    .prod-row, .order-row { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--border); font-size:0.82rem; }
+    .prod-row:last-child, .order-row:last-child { border-bottom:none; }
+    .tabs { display:flex; gap:8px; margin-bottom:10px; }
+    .tab { flex:1; padding:9px; border:1px solid var(--border); background:#fff; border-radius:8px; font-weight:700; cursor:pointer; }
+    .tab.active { background:var(--dark); color:#fff; border-color:var(--dark); }
+    .msg { font-size:0.82rem; margin-top:8px; color:#991b1b; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="/">← Shop</a>
+    <strong>Admin Panel</strong>
+    <span></span>
+  </div>
+  <div class="container" id="app"></div>
+
+  <script>
+    let creds = { email: '', password: '' };
+    let tab = 'products';
+    let products = [];
+    let orders = [];
+    let editingId = null;
+
+    function saveCreds() {
+      creds.email = document.getElementById('admEmail').value.trim();
+      creds.password = document.getElementById('admPass').value;
+      loadAdmin();
+    }
+
+    function headers() {
+      return {
+        'Content-Type': 'application/json',
+        'X-Admin-Email': creds.email,
+        'X-Admin-Password': creds.password
+      };
+    }
+
+    async function loadAdmin() {
+      const [pRes, oRes] = await Promise.all([
+        fetch('/api/products'),
+        fetch('/api/admin/orders', { headers: headers() })
+      ]);
+      if (!oRes.ok) {
+        document.getElementById('loginMsg').textContent = 'Invalid admin email or password';
+        return;
+      }
+      products = await pRes.json();
+      orders = await oRes.json();
+      render();
+    }
+
+    function setTab(t) { tab = t; render(); }
+
+    async function saveProduct() {
+      const payload = {
+        name: document.getElementById('pName').value.trim(),
+        category: document.getElementById('pCat').value.trim(),
+        price_ugx: Number(document.getElementById('pPrice').value),
+        old_price_ugx: Number(document.getElementById('pOld').value || 0),
+        image_url: document.getElementById('pImg').value.trim(),
+        options: document.getElementById('pOpts').value.split(',').map(s => s.trim()).filter(Boolean),
+        is_new: document.getElementById('pNew').checked,
+        is_top_seller: document.getElementById('pTop').checked,
+        is_flash_sale: document.getElementById('pFlash').checked,
+        stock: Number(document.getElementById('pStock').value || 10),
+        description: document.getElementById('pDesc').value.trim()
+      };
+      const url = editingId ? `/api/admin/products/${editingId}` : '/api/admin/products';
+      const method = editingId ? 'PUT' : 'POST';
+      const res = await fetch(url, { method, headers: headers(), body: JSON.stringify(payload) });
+      if (res.ok) { editingId = null; await loadAdmin(); }
+      else alert('Save failed');
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm('Delete this product?')) return;
+      await fetch(`/api/admin/products/${id}`, { method: 'DELETE', headers: headers() });
+      await loadAdmin();
+    }
+
+    function editProduct(p) {
+      editingId = p.id;
+      render();
+      setTimeout(() => {
+        document.getElementById('pName').value = p.name;
+        document.getElementById('pCat').value = p.category;
+        document.getElementById('pPrice').value = p.price_ugx;
+        document.getElementById('pOld').value = p.old_price_ugx || '';
+        document.getElementById('pImg').value = p.image_url || '';
+        document.getElementById('pOpts').value = (p.options || []).join(', ');
+        document.getElementById('pNew').checked = !!p.is_new;
+        document.getElementById('pTop').checked = !!p.is_top_seller;
+        document.getElementById('pFlash').checked = !!p.is_flash_sale;
+        document.getElementById('pStock').value = p.stock;
+        document.getElementById('pDesc').value = p.description || '';
+      }, 50);
+    }
+
+    async function updateOrderStatus(id, status) {
+      await fetch(`/api/admin/orders/${id}`, {
+        method: 'PATCH', headers: headers(), body: JSON.stringify({ status })
+      });
+      await loadAdmin();
+    }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!creds.email || !creds.password) {
+        app.innerHTML = `
+          <div class="card">
+            <h2>Admin Login</h2>
+            <label>Admin Email</label>
+            <input id="admEmail" value="zedpowerinternet@gmail.com">
+            <label>Admin Password</label>
+            <input id="admPass" type="password" placeholder="admin123">
+            <button class="btn" onclick="saveCreds()">Login to Admin</button>
+            <div id="loginMsg" class="msg"></div>
+          </div>`;
+        return;
+      }
+
+      app.innerHTML = `
+        <div class="tabs">
+          <button class="tab ${tab === 'products' ? 'active' : ''}" onclick="setTab('products')">Products (${products.length})</button>
+          <button class="tab ${tab === 'orders' ? 'active' : ''}" onclick="setTab('orders')">Orders (${orders.length})</button>
+        </div>
+        ${tab === 'products' ? `
+          <div class="card">
+            <h2>${editingId ? 'Edit Product #' + editingId : 'Add New Product'}</h2>
+            <label>Name</label><input id="pName" placeholder="Product name">
+            <div class="row">
+              <div><label>Category</label><input id="pCat" placeholder="Watches / Shoes..."></div>
+              <div><label>Stock</label><input id="pStock" type="number" value="10"></div>
+            </div>
+            <div class="row">
+              <div><label>Price (UGX)</label><input id="pPrice" type="number"></div>
+              <div><label>Old Price (UGX)</label><input id="pOld" type="number"></div>
+            </div>
+            <label>Image URL</label><input id="pImg" placeholder="https://...">
+            <label>Options / Sizes (comma separated)</label><input id="pOpts" placeholder="40, 41, 42">
+            <label>Description</label><textarea id="pDesc" rows="2"></textarea>
+            <div style="display:flex;gap:12px;margin-top:8px;font-size:0.8rem;">
+              <label><input type="checkbox" id="pNew" style="width:auto;"> New</label>
+              <label><input type="checkbox" id="pTop" style="width:auto;"> Top Seller</label>
+              <label><input type="checkbox" id="pFlash" style="width:auto;"> Flash Sale</label>
+            </div>
+            <button class="btn" onclick="saveProduct()">${editingId ? 'Update Product' : 'Add Product'}</button>
+          </div>
+
+          <div class="card">
+            <h2>All Products</h2>
+            ${products.map(p => `
+              <div class="prod-row">
+                <div><strong>${p.name}</strong><br><span style="color:#777;">${p.category} · ${Number(p.price_ugx).toLocaleString()} UGX</span></div>
+                <div style="display:flex;gap:6px;">
+                  <button class="btn dark sm" onclick="editProduct(${JSON.stringify(p).replace(/"/g, '&quot;')})">Edit</button>
+                  <button class="btn sm" style="background:#dc2626;" onclick="deleteProduct(${p.id})">Del</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        ` : `
+          <div class="card">
+            <h2>Customer Orders</h2>
+            ${orders.length ? orders.map(o => `
+              <div class="order-row">
+                <div>
+                  <strong>#${o.id} – ${o.customer_name}</strong> (${o.phone})<br>
+                  <span style="color:#777;">${o.payment_method.toUpperCase()} · UGX ${Number(o.total_ugx).toLocaleString()} · ${o.address || 'No address'}</span>
+                </div>
+                <select onchange="updateOrderStatus(${o.id}, this.value)" style="width:auto;">
+                  ${['pending','paid','delivered','cancelled'].map(s => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+              </div>`).join('') : '<p style="color:#777;">No orders yet.</p>'}
+          </div>
+        `}
+      `;
+    }
+
+    render();
+  </script>
+</body>
+</html>

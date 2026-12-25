@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Details</title>
+  <style>
+    :root { --bg:#f5f5f7; --card:#fff; --dark:#141414; --pink:#e86878; --text:#1a1a1a; --muted:#777; --border:#e5e7eb; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:system-ui,sans-serif; background:var(--bg); color:var(--text); padding-bottom:80px; }
+    .topbar { background:var(--dark); color:#fff; padding:12px 14px; display:flex; align-items:center; justify-content:space-between; }
+    .back { color:#fff; text-decoration:none; font-size:1.1rem; }
+    .container { padding:16px; max-width:640px; margin:0 auto; }
+    .card { background:var(--card); border-radius:12px; padding:16px; border:1px solid var(--border); }
+    .prod-img { width:100%; height:240px; object-fit:contain; background:#fff; border-radius:8px; margin-bottom:12px; }
+    h1 { font-size:1.15rem; margin-bottom:8px; }
+    .price-row { display:flex; align-items:center; gap:10px; margin-bottom:12px; }
+    .price { font-size:1.2rem; font-weight:800; color:#c27803; }
+    .old-price { font-size:0.9rem; color:#999; text-decoration:line-through; }
+    .desc { font-size:0.85rem; color:#444; margin-bottom:14px; line-height:1.45; }
+    .opt-label { font-size:0.8rem; font-weight:700; margin-bottom:6px; }
+    .opts { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+    .opt-btn { padding:6px 12px; border:1px solid var(--border); background:#fff; border-radius:6px; cursor:pointer; font-size:0.82rem; }
+    .opt-btn.active { background:var(--dark); color:#fff; border-color:var(--dark); }
+    .qty-row { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+    .qty-btn { width:30px; height:30px; border-radius:6px; border:1px solid var(--border); background:#fff; font-weight:700; cursor:pointer; }
+    .add-btn { width:100%; background:var(--pink); color:#fff; border:none; padding:12px; border-radius:24px; font-weight:700; font-size:0.95rem; cursor:pointer; margin-bottom:8px; }
+    .wa-btn { width:100%; background:#25D366; color:#fff; border:none; padding:12px; border-radius:24px; font-weight:700; font-size:0.95rem; cursor:pointer; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <a class="back" href="/">← Back</a>
+    <strong>Product Details</strong>
+    <a href="/cart.html" style="color:#fff;text-decoration:none;">🛒</a>
+  </div>
+  <div class="container" id="app">Loading...</div>
+
+  <script>
+    let product = null;
+    let selectedOption = '';
+    let qty = 1;
+    const WA_NUM = '256769634226';
+
+    function getCart() { try { return JSON.parse(localStorage.getItem('shop_cart') || '[]'); } catch { return []; } }
+    function saveCart(c) { localStorage.setItem('shop_cart', JSON.stringify(c)); }
+
+    function render() {
+      const app = document.getElementById('app');
+      if (!product) { app.innerHTML = '<p>Product not found.</p>'; return; }
+      app.innerHTML = `
+        <div class="card">
+          <img class="prod-img" src="${product.image_url}" alt="">
+          <h1>${product.name}</h1>
+          <div class="price-row">
+            <span class="price">${Number(product.price_ugx).toLocaleString()} UGX</span>
+            ${product.old_price_ugx ? `<span class="old-price">${Number(product.old_price_ugx).toLocaleString()} UGX</span>` : ''}
+          </div>
+          <p class="desc">${product.description || ''}</p>
+          ${product.options && product.options.length ? `
+            <div class="opt-label">Select option / size:</div>
+            <div class="opts">
+              ${product.options.map(o => `<button class="opt-btn ${selectedOption === o ? 'active' : ''}" onclick="selectOpt('${o}')">${o}</button>`).join('')}
+            </div>` : ''}
+          <div class="qty-row">
+            <span class="opt-label" style="margin:0;">Qty:</span>
+            <button class="qty-btn" onclick="changeQty(-1)">-</button>
+            <strong>${qty}</strong>
+            <button class="qty-btn" onclick="changeQty(1)">+</button>
+          </div>
+          <button class="add-btn" onclick="addToCart()">🛒 Add to Cart</button>
+          <button class="wa-btn" onclick="orderWhatsApp()">📲 Order via WhatsApp</button>
+        </div>
+      `;
+    }
+
+    function selectOpt(o) { selectedOption = o; render(); }
+    function changeQty(d) { qty = Math.max(1, qty + d); render(); }
+
+    function addToCart() {
+      if (product.options && product.options.length && !selectedOption) {
+        alert('Please select an option/size first');
+        return;
+      }
+      const cart = getCart();
+      const existing = cart.find(i => i.id === product.id && i.option === selectedOption);
+      if (existing) existing.qty += qty;
+      else cart.push({ id: product.id, name: product.name, price_ugx: product.price_ugx, image_url: product.image_url, qty, option: selectedOption });
+      saveCart(cart);
+      window.location.href = '/cart.html';
+    }
+
+    function orderWhatsApp() {
+      if (product.options && product.options.length && !selectedOption) {
+        alert('Please select an option/size first');
+        return;
+      }
+      const total = product.price_ugx * qty;
+      const text = `Hello, I want to order:%0A${qty}x ${product.name}${selectedOption ? ' ('+selectedOption+')' : ''} - UGX ${total.toLocaleString()}%0ATotal: UGX ${total.toLocaleString()}`;
+      window.open(`https://wa.me/${WA_NUM}?text=${text}`, '_blank');
+    }
+
+    async function init() {
+      const id = new URLSearchParams(window.location.search).get('id');
+      const res = await fetch(`/api/products/${id}`);
+      if (res.ok) {
+        product = await res.json();
+        if (product.options && product.options.length) selectedOption = product.options[0];
+        render();
+      } else {
+        document.getElementById('app').innerHTML = '<p>Product not found.</p>';
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
